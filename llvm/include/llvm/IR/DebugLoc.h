@@ -30,6 +30,8 @@ class DILocation;
 class DILocalScope;
 class DILayerLoc;
 class DILayerLocList;
+class Function;
+class ModuleSlotTracker;
 
 extern LLVM_ABI cl::opt<bool> EnableFSDiscriminator;
 
@@ -304,6 +306,10 @@ struct FLDebugLoc {
       return true;
     return Context->isValidSrcLoc(SrcLocIdx, InlinedAtIdx);
   }
+
+  LLVM_ABI void printAsOperand(raw_ostream &OS) const;
+  LLVM_ABI void printAsOperand(raw_ostream &OS, const Function *F,
+                               ModuleSlotTracker &MST) const;
 };
 
 inline hash_code hash_value(const FLDebugLoc &Val) {

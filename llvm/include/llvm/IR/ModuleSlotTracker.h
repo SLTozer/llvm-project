@@ -24,6 +24,7 @@ class SlotTracker;
 class Value;
 class DILocation;
 class MDNode;
+class DebugLocWriteConversionMap;
 
 /// Abstract interface of slot tracker storage.
 class LLVM_ABI AbstractSlotTrackerStorage {
@@ -89,6 +90,7 @@ public:
 
   /// Lazily creates a slot tracker.
   SlotTracker *getMachine();
+  DebugLocWriteConversionMap &getDLConversionMap();
 
   const Module *getModule() const { return M; }
   const Function *getCurrentFunction() const { return F; }
@@ -115,6 +117,8 @@ public:
 
   /// Return whether a debug location should be printed inline instead of by ID.
   virtual bool shouldPrintDebugLocationInline(DebugLoc) const { return false; }
+  virtual bool shouldPrintFLDebugLocationInline(const Function *,
+                                                FLDebugLoc) const;
 };
 
 } // end namespace llvm
