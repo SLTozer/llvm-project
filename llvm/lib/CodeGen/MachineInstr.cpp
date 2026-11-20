@@ -38,6 +38,7 @@
 #include "llvm/IR/Constants.h"
 #include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/DebugLoc.h"
+#include "llvm/IR/DebugLocConversion.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/Instructions.h"
@@ -2115,11 +2116,16 @@ void MachineInstr::print(raw_ostream &OS, ModuleSlotTracker &MST,
   }
 
   if (!SkipDebugLoc) {
-    if (const DebugLoc &DL = getDebugLoc()) {
+    if (DebugLoc DL = getDebugLoc()) {
       if (!FirstOp)
         OS << ',';
       OS << " debug-location ";
-      DL.printAsOperand(OS, MST);
+      if (MST.needsDLConversion()) {
+        FLDebugLoc FLDL = MST.getDLConversionMap().getDebugLoc(this);
+        FLDL.printAsOperand(OS);
+      } else {
+        DL.getAsTypedMDNode()->printAsOperand(OS, MST);
+      }
     }
   }
 

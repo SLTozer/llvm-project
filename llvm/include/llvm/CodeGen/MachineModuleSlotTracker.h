@@ -10,6 +10,7 @@
 #define LLVM_CODEGEN_MACHINEMODULESLOTTRACKER_H
 
 #include "llvm/ADT/STLFunctionalExtras.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallSet.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/DebugLoc.h"
@@ -27,7 +28,8 @@ using MFGetterFnT = function_ref<MachineFunction *(const Function &)>;
 class LLVM_ABI MachineModuleSlotTracker : public ModuleSlotTracker {
   const MachineFunction *TheMF;
   MachineMDNodeListType MachineMDNodes;
-  SmallSet<DebugLoc, 4> InlineDebugLocations;
+  SmallPtrSet<const DILocation *, 4> InlineDebugLocations;
+  SmallSet<std::pair<const Function *, FLDebugLoc>, 4> InlineFLDebugLocs;
 
   void collectMachineFunctionMetadata(
       SmallVectorImpl<const MDNode *> &Metadata, const MachineFunction &MF,
@@ -40,7 +42,8 @@ public:
   /// Renumber module and machine metadata for canonical MIR output.
   void renumberMetadataForAssembly();
   void collectMachineMDNodes(MachineMDNodeListType &L) const;
-  bool shouldPrintDebugLocationInline(DebugLoc DL) const override;
+  bool shouldPrintDebugLocationInline(const DILocation *DL) const override;
+  bool shouldPrintFLDebugLocationInline(const Function *Fn, FLDebugLoc DL) const override;
 };
 
 } // namespace llvm
