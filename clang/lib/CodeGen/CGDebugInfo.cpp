@@ -6635,11 +6635,11 @@ void CGDebugInfo::EmitPseudoVariable(CGBuilderTy &Builder,
       llvm::codegenoptions::DebugLineTablesOnly)
     return;
 
-  llvm::DILocation *DIL = Value->getDebugLoc().get();
+  llvm::DebugLoc DIL = Value->getDebugLoc();
   if (!DIL)
     return;
 
-  llvm::DIFile *Unit = DIL->getFile();
+  llvm::DIFile *Unit = DIL.getFile();
   llvm::DIType *Type = getOrCreateType(Ty, Unit);
 
   // Check if Value is already a declared variable and has debug info, in this
