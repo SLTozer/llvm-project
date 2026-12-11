@@ -1146,6 +1146,11 @@ private:
   Instruction *cloneImpl() const;
 };
 
+inline DebugLocContext::DebugLocContext(const Instruction *I) {
+  assert(I && I->getFunction() &&
+         "Only an inserted instruction can be used for a DebugLocContext");
+}
+
 inline void ilist_alloc_traits<Instruction>::deleteNode(Instruction *V) {
   V->deleteValue();
 }

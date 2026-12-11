@@ -5266,7 +5266,7 @@ class DebugVariable {
 
   const DILocalVariable *Variable;
   std::optional<FragmentInfo> Fragment;
-  const DILocation *InlinedAt;
+  DebugLoc InlinedAt;
 
   /// Fragment that will overlap all other fragments. Used as default when
   /// caller demands a fragment.
@@ -5288,7 +5288,7 @@ public:
 
   const DILocalVariable *getVariable() const { return Variable; }
   std::optional<FragmentInfo> getFragment() const { return Fragment; }
-  const DILocation *getInlinedAt() const { return InlinedAt; }
+  DebugLoc getInlinedAt() const { return InlinedAt; }
 
   FragmentInfo getFragmentOrDefault() const {
     return Fragment.value_or(DefaultFragment);

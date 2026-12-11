@@ -26,6 +26,7 @@ namespace llvm {
 
 class LLVMContext;
 class raw_ostream;
+class DebugLoc;
 class DILocation;
 class DILocalScope;
 class DILayerLoc;
@@ -87,42 +88,26 @@ enum class DebugLocKind : uint8_t {
 // Currently we only need to track the Origin of this DILoc when using a
 // DebugLoc that is not annotated (i.e. has DebugLocKind::Normal) and has a
 // null DILocation, so only collect the origin stacktrace in those cases.
-class DILocAndCoverageTracking : public DbgLocOrigin {
-  DILocation *Loc;
-
+struct DbgLocCoverageTracking : public DbgLocOrigin {
 public:
   DebugLocKind Kind;
   // Default constructor for empty DebugLocs.
-  DILocAndCoverageTracking()
-      : DbgLocOrigin(true), Loc(nullptr), Kind(DebugLocKind::Normal) {}
-  // Valid or nullptr DILocation*, no annotative DebugLocKind.
-  DILocAndCoverageTracking(const DILocation *Loc)
-      : DbgLocOrigin(!Loc), Loc(const_cast<DILocation *>(Loc)),
-        Kind(DebugLocKind::Normal) {}
-  // Explicit DebugLocKind, which always means a nullptr DILocation*.
-  DILocAndCoverageTracking(DebugLocKind Kind)
-      : DbgLocOrigin(Kind == DebugLocKind::Normal), Loc(nullptr), Kind(Kind) {}
+  DbgLocCoverageTracking()
+      : DbgLocOrigin(true), Kind(DebugLocKind::Normal) {}
+  // Valid or empty loc, no annotative DebugLocKind.
+  DbgLocCoverageTracking(bool HasValidLoc)
+      : DbgLocOrigin(!HasValidLoc), Kind(DebugLocKind::Normal) {}
+  // Explicit DebugLocKind, which always means an empty loc.
+  DbgLocCoverageTracking(DebugLocKind Kind)
+      : DbgLocOrigin(Kind == DebugLocKind::Normal), Kind(Kind) {}
 
   operator DILocation *() const { return Loc; }
 };
-template <> struct simplify_type<DILocAndCoverageTracking> {
-  using SimpleType = DILocation *;
-
-  static DILocation *getSimplifiedValue(DILocAndCoverageTracking &MD) {
-    return MD;
-  }
-};
-template <> struct simplify_type<const DILocAndCoverageTracking> {
-  using SimpleType = DILocation *;
-
-  static DILocation *getSimplifiedValue(const DILocAndCoverageTracking &MD) {
-    return MD;
-  }
-};
-
-using DebugLocRef = DILocAndCoverageTracking;
 #else
-using DebugLocRef = DILocation *;
+struct DbgLocCoverageTracking {
+  DbgLocCoverageTracking() {}
+  DbgLocCoverageTracking(bool HasValidLoc) {}
+};
 #endif // LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE
 
 /// Represents a DebugLoc in Function-Local form, where it is defined primarily
@@ -323,6 +308,117 @@ template <> struct DenseMapInfo<FLDebugLoc> {
   }
 };
 
+/// Empty placeholder class; will store a real value with FLDebugLocs enabled.
+class DebugLocContext {
+  DebugLocContext(const Instruction *I);
+  DebugLocContext(const Function *) {}
+  DebugLocContext(DebugLoc);
+};
+
+/// Debug location information stored directly inside an Instruction.
+/// Underlying interface can be accessed via `get`, but care must be taken
+/// since the stored type depends on `LLVM_USE_FLMD_SOURCE_LOCS`, so any code
+/// that assumes a particular type must be conditional on that define.
+class DebugLocStorage : public DbgLocCoverageTracking {
+public:
+  using LocType = DILocation *;
+private:
+  LocType Loc;
+public:
+  friend struct DenseMapInfo<DebugLocStorage>;
+  friend struct DenseMapInfo<const DebugLocStorage>;
+  friend hash_code hash_value(const DebugLocStorage &Val);
+
+  DebugLocStorage() : DbgLocCoverageTracking(false), Loc() {}
+  DebugLocStorage(LocType Loc) : DbgLocCoverageTracking((bool)Loc), Loc(Loc) {}
+
+  /// Returns the underlying stored source location reference; this should only
+  /// be called in contexts where LocType is known, i.e. in code conditionally
+  /// compiled on LLVM_USE_FLMD_SOURCE_LOCS.
+  LocType get() const { return Loc; }
+  explicit operator bool() const { return (bool)Loc; }
+
+  bool operator==(const DebugLocStorage &Other) const { return Loc == Other.Loc; }
+  bool operator!=(const DebugLocStorage &Other) const { return Loc != Other.Loc; }
+  bool operator<(const DebugLocStorage &Other) const { return Loc < Other.Loc; }
+
+  DebugLoc withContext(DebugLocContext Context) const;
+
+  // A subset of the FLDebugLoc interface is functional without needing the full
+  // context; that subset is reflected in the DebugLocStorage interface, allowing
+  // some callsites to skip fetching the context.
+  bool isSameSourceLocation(const DebugLocStorage &Other) const;
+  uint64_t getAtomGroup() const;
+  uint8_t getAtomRank() const;
+  bool isInlinedAt(DebugLocStorage &Other) const;
+  DebugLocStorage getInstrInlinedAt() const;
+  DebugLocStorage getWithoutAtom() const;
+  DebugLocStorage getWithAtom(uint16_t Group, uint16_t Rank) const;
+
+////////////////////////////////////////////////////////////////////////////////
+/// Coverage + Origin Tracking Features
+
+#if LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE
+  DebugLocStorage(DebugLocKind Kind) : DbgLocCoverageTracking(Kind), Loc() {}
+  DebugLocKind getKind() const { return Kind; }
+
+  static inline DebugLocStorage getTemporary() {
+    return DebugLocStorage(DebugLocKind::Temporary);
+  }
+  static inline DebugLocStorage getUnknown() {
+    return DebugLocStorage(DebugLocKind::Unknown);
+  }
+  static inline DebugLocStorage getCompilerGenerated() {
+    return DebugLocStorage(DebugLocKind::CompilerGenerated);
+  }
+  static inline DebugLocStorage getDropped() {
+    return DebugLocStorage(DebugLocKind::Dropped);
+  }
+#else
+  static inline DebugLocStorage getTemporary() { return DebugLocStorage(); }
+  static inline DebugLocStorage getUnknown() { return DebugLocStorage(); }
+  static inline DebugLocStorage getCompilerGenerated() { return DebugLocStorage(); }
+  static inline DebugLocStorage getDropped() { return DebugLocStorage(); }
+#endif // LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE
+
+  /// If this FLDebugLoc is non-empty, returns this DebugLoc; otherwise, selects
+  /// \p Other.
+  /// In coverage-tracking builds, this also accounts for whether this or
+  /// \p Other have an annotative DebugLocKind applied, such that if both are
+  /// empty but exactly one has an annotation, we prefer that annotated
+  /// location.
+  DebugLocStorage orElse(DebugLocStorage &Other) const {
+    if (*this)
+      return *this;
+#if LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE
+    if (Other)
+      return Other;
+    if (getKind() != DebugLocKind::Normal)
+      return *this;
+    if (Other.getKind() != DebugLocKind::Normal)
+      return Other;
+    return *this;
+#else
+    return Other;
+#endif // LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE
+  }
+
+#if LLVM_ENABLE_DEBUGLOC_TRACKING_ORIGIN
+  const DbgLocOrigin::StackTracesTy &getOriginStackTraces() const {
+    return static_cast<DbgLocOrigin*>(this)->getOriginStackTraces();
+  }
+  DebugLocStorage getCopied() const {
+    DebugLocStorage NewDL = *this;
+    NewDL.addTrace();
+    return NewDL;
+  }
+#else
+  DebugLocStorage getCopied() const { return *this; }
+#endif
+/// End of Coverage + Origin Tracking Features
+////////////////////////////////////////////////////////////////////////////////
+};
+
 /// A debug info location.
 ///
 /// This class is a wrapper around an \a DILocation
@@ -331,7 +427,7 @@ template <> struct DenseMapInfo<FLDebugLoc> {
 /// To avoid extra includes, \a DebugLoc doubles the \a DILocation API with a
 /// one based on relatively opaque \a MDNode pointers.
 class DebugLoc {
-  DebugLocRef Loc = {};
+  DebugLocStorage Loc = {};
 
 public:
   friend struct DenseMapInfo<DebugLoc>;
@@ -372,25 +468,9 @@ public:
 
   bool operator==(std::nullptr_t) const { return !Loc; }
   bool operator!=(std::nullptr_t) const { return (bool)Loc; }
-  bool operator==(DILocation *RHS) const { return this->get() == RHS; }
-  bool operator!=(DILocation *RHS) const { return this->get() != RHS; }
-  bool operator==(const DILocation *RHS) const { return this->get() == RHS; }
-  bool operator!=(const DILocation *RHS) const { return this->get() != RHS; }
   friend bool operator==(std::nullptr_t, const DebugLoc &RHS) { return !RHS; }
   friend bool operator!=(std::nullptr_t, const DebugLoc &RHS) {
     return (bool)RHS;
-  }
-  friend bool operator==(DILocation *LHS, const DebugLoc &RHS) {
-    return RHS.get() == LHS;
-  }
-  friend bool operator!=(DILocation *LHS, const DebugLoc &RHS) {
-    return RHS.get() != LHS;
-  }
-  friend bool operator==(const DILocation *LHS, const DebugLoc &RHS) {
-    return RHS.get() == LHS;
-  }
-  friend bool operator!=(const DILocation *LHS, const DebugLoc &RHS) {
-    return RHS.get() != LHS;
   }
 
   LLVM_ABI static DebugLoc get(LLVMContext &Context, unsigned Line,
@@ -473,10 +553,10 @@ public:
   ///
   /// \pre !*this or \c isa<DILocation>(getAsMDNode()).
   /// @{
-  DILocation *get() const { return Loc; }
-  operator DILocation *() const { return get(); }
-  DILocation *operator->() const { return get(); }
-  DILocation &operator*() const { return *get(); }
+  DebugLocStorage get() const { return Loc; }
+  operator DILocation *() const { return Loc.get(); }
+  DILocation *operator->() const { return Loc.get(); }
+  DILocation &operator*() const { return *Loc.get(); }
   /// @}
 
   /// Check for null.
@@ -485,7 +565,7 @@ public:
   /// the conversion to \c DILocation, this doesn't require that \c Loc is of
   /// the right type.  Important for cases like \a llvm::StripDebugInfo() and
   /// \a Instruction::hasMetadata().
-  explicit operator bool() const { return Loc; }
+  explicit operator bool() const { return (bool)Loc; }
 
   enum { ReplaceLastInlinedAt = true };
   /// Rebuild the entire inlined-at chain for this instruction so that the top
@@ -693,6 +773,18 @@ public:
         getNextComponentInDiscriminator(getNextComponentInDiscriminator(D)));
   }
 };
+
+inline DebugLocContext::DebugLocContext(DebugLoc DL) {
+  assert(DL && "Only a valid DebugLoc can be used for a context");
+}
+
+template <> struct DenseMapInfo<DebugLocStorage> {
+  static unsigned getHashValue(DebugLocStorage DL) { return hash_value(DL); }
+
+  static bool isEqual(DebugLocStorage LHS, DebugLocStorage RHS) { return LHS.Loc == RHS.Loc; }
+};
+
+inline hash_code hash_value(const DebugLocStorage &Val) { return hash_value(Val.Loc); }
 
 inline raw_ostream &operator<<(raw_ostream &OS, const DebugLoc &DL) {
   DL.print(OS);

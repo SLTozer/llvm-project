@@ -59,30 +59,30 @@ DebugLoc DebugLoc::getDistinct(LLVMContext &Context, unsigned Line,
 
 unsigned DebugLoc::getLine() const {
   assert(Loc && "Expected valid DebugLoc");
-  return Loc->getLine();
+  return Loc.get()->getLine();
 }
 
 unsigned DebugLoc::getCol() const {
   assert(Loc && "Expected valid DebugLoc");
-  return Loc->getColumn();
+  return Loc.get()->getColumn();
 }
 
 DILocalScope *DebugLoc::getScope() const {
   assert(Loc && "Expected valid DebugLoc");
-  return Loc->getScope();
+  return Loc.get()->getScope();
 }
 
 DebugLoc DebugLoc::getInlinedAt() const {
   assert(Loc && "Expected valid DebugLoc");
-  return Loc->getInlinedAt();
+  return Loc.get()->getInlinedAt();
 }
 
 MDNode *DebugLoc::getRawIRLayers() const {
-  return Loc ? cast_if_present<MDNode>(Loc->getRawIRLayers()) : nullptr;
+  return Loc ? cast_if_present<MDNode>(Loc.get()->getRawIRLayers()) : nullptr;
 }
 
 DILocalScope *DebugLoc::getInlinedAtScope() const {
-  return Loc->getInlinedAtScope();
+  return Loc.get()->getInlinedAtScope();
 }
 
 DebugLoc DebugLoc::getFnDebugLoc() const {
@@ -94,9 +94,9 @@ DebugLoc DebugLoc::getFnDebugLoc() const {
   return DebugLoc();
 }
 
-MDNode *DebugLoc::getAsMDNode() const { return Loc; }
+MDNode *DebugLoc::getAsMDNode() const { return Loc.get(); }
 
-DebugLoc::MDNodeType *DebugLoc::getAsTypedMDNode() const { return Loc; }
+DebugLoc::MDNodeType *DebugLoc::getAsTypedMDNode() const { return Loc.get(); }
 
 DebugLoc DebugLoc::getFromMDNode(const MDNodeType *DIL) {
   return DebugLoc(DIL);
@@ -104,13 +104,13 @@ DebugLoc DebugLoc::getFromMDNode(const MDNodeType *DIL) {
 
 bool DebugLoc::isImplicitCode() const {
   if (Loc)
-    return Loc->isImplicitCode();
+    return Loc.get()->isImplicitCode();
   return true;
 }
 
 void DebugLoc::setImplicitCode(bool ImplicitCode) {
   if (Loc)
-    Loc->setImplicitCode(ImplicitCode);
+    Loc.get()->setImplicitCode(ImplicitCode);
 }
 
 DebugLoc DebugLoc::replaceInlinedAtSubprogram(
@@ -121,12 +121,12 @@ DebugLoc DebugLoc::replaceInlinedAtSubprogram(
 
   // Collect the inline chain, stopping if we find a location that has already
   // been processed.
-  for (DILocation *Loc = RootLoc; Loc; Loc = Loc->getInlinedAt()) {
-    if (auto It = Cache.find(Loc); It != Cache.end()) {
+  for (DILocation *DIL = RootLoc; DIL; DIL = DIL->getInlinedAt()) {
+    if (auto It = Cache.find(DIL); It != Cache.end()) {
       CachedResult = cast<DILocation>(It->second);
       break;
     }
-    LocChain.push_back(Loc);
+    LocChain.push_back(DIL);
   }
 
   DILocation *UpdatedLoc = CachedResult;
@@ -162,7 +162,7 @@ DebugLoc DebugLoc::appendInlinedAt(DebugLoc DL, DebugLoc InlinedAt,
                                    DenseMap<const MDNode *, MDNode *> &Cache) {
   SmallVector<DILocation *, 3> InlinedAtLocations;
   DILocation *Last = InlinedAt;
-  DILocation *CurInlinedAt = DL.Loc;
+  DILocation *CurInlinedAt = DL.Loc.get();
 
   // Gather all the inlined-at nodes.
   while (DILocation *IA = CurInlinedAt->getInlinedAt()) {
@@ -214,7 +214,7 @@ DebugLoc DebugLoc::getMergedLocation(DebugLoc LocA, DebugLoc LocB) {
       LLVMContext &Context = LocA ? LocA.getContext() : LocB.getContext();
       if (getIROptions(Context).pick_merged_source_locations)
         return DebugLoc::getFromMDNode(
-            DILocation::getMergedLocation(LocA.Loc, LocB.Loc));
+            DILocation::getMergedLocation(LocA.Loc.get(), LocB.Loc.get()));
     }
     // If coverage tracking is enabled, prioritize returning empty non-annotated
     // locations to empty annotated locations.
@@ -229,7 +229,7 @@ DebugLoc DebugLoc::getMergedLocation(DebugLoc LocA, DebugLoc LocB) {
     return LocB;
   }
   return DebugLoc::getFromMDNode(
-      DILocation::getMergedLocation(LocA.Loc, LocB.Loc));
+      DILocation::getMergedLocation(LocA.Loc.get(), LocB.Loc.get()));
 }
 
 #if !defined(NDEBUG) || defined(LLVM_ENABLE_DUMP)
@@ -258,50 +258,50 @@ void DebugLoc::print(raw_ostream &OS) const {
 }
 
 void DebugLoc::print(raw_ostream &OS, const Module *M, bool IsForDebug) const {
-  return Loc->print(OS, M, IsForDebug);
+  return Loc.get()->print(OS, M, IsForDebug);
 }
 void DebugLoc::print(raw_ostream &OS, ModuleSlotTracker &MST, const Module *M,
                      bool IsForDebug) const {
-  return Loc->print(OS, MST, M, IsForDebug);
+  return Loc.get()->print(OS, MST, M, IsForDebug);
 }
 void DebugLoc::printAsOperand(raw_ostream &OS, const Module *M) const {
-  return Loc->printAsOperand(OS, M);
+  return Loc.get()->printAsOperand(OS, M);
 }
 void DebugLoc::printAsOperand(raw_ostream &OS, ModuleSlotTracker &MST,
                               const Module *M) const {
-  return Loc->printAsOperand(OS, MST, M);
+  return Loc.get()->printAsOperand(OS, MST, M);
 }
-bool DebugLoc::isDistinct() const { return Loc->isDistinct(); }
+bool DebugLoc::isDistinct() const { return Loc.get()->isDistinct(); }
 
-LLVMContext &DebugLoc::getContext() const { return Loc->getContext(); }
+LLVMContext &DebugLoc::getContext() const { return Loc.get()->getContext(); }
 
-uint64_t DebugLoc::getAtomGroup() const { return Loc->getAtomGroup(); }
-uint8_t DebugLoc::getAtomRank() const { return Loc->getAtomRank(); }
+uint64_t DebugLoc::getAtomGroup() const { return Loc.get()->getAtomGroup(); }
+uint8_t DebugLoc::getAtomRank() const { return Loc.get()->getAtomRank(); }
 
 DebugLoc DebugLoc::getWithoutAtom() const {
-  return DebugLoc::getFromMDNode(Loc->getWithoutAtom());
+  return DebugLoc::getFromMDNode(Loc.get()->getWithoutAtom());
 }
 
 StringRef DebugLoc::getSubprogramLinkageName() const {
-  return Loc->getSubprogramLinkageName();
+  return Loc.get()->getSubprogramLinkageName();
 }
 
-DIFile *DebugLoc::getFile() const { return Loc->getFile(); }
-StringRef DebugLoc::getFilename() const { return Loc->getFilename(); }
-StringRef DebugLoc::getDirectory() const { return Loc->getDirectory(); }
+DIFile *DebugLoc::getFile() const { return Loc.get()->getFile(); }
+StringRef DebugLoc::getFilename() const { return Loc.get()->getFilename(); }
+StringRef DebugLoc::getDirectory() const { return Loc.get()->getDirectory(); }
 std::optional<StringRef> DebugLoc::getSource() const {
-  return Loc->getSource();
+  return Loc.get()->getSource();
 }
 
 DebugLoc DebugLoc::getInlinedAtLocation() const {
-  return Loc->getInlinedAtLocation();
+  return Loc.get()->getInlinedAtLocation();
 }
 
-unsigned DebugLoc::getDiscriminator() const { return Loc->getDiscriminator(); }
+unsigned DebugLoc::getDiscriminator() const { return Loc.get()->getDiscriminator(); }
 
 /// Returns a new DebugLoc with updated \p Discriminator.
 DebugLoc DebugLoc::cloneWithDiscriminator(unsigned Discriminator) const {
-  return DebugLoc::getFromMDNode(Loc->cloneWithDiscriminator(Discriminator));
+  return DebugLoc::getFromMDNode(Loc.get()->cloneWithDiscriminator(Discriminator));
 }
 
 /// Returns a new DebugLoc with updated base discriminator \p BD. Only the
@@ -310,7 +310,7 @@ DebugLoc DebugLoc::cloneWithDiscriminator(unsigned Discriminator) const {
 /// If the discriminator cannot be encoded, the function returns std::nullopt.
 std::optional<DebugLoc>
 DebugLoc::cloneWithBaseDiscriminator(unsigned BD) const {
-  std::optional<const DILocation *> DL = get()->cloneWithBaseDiscriminator(BD);
+  std::optional<const DILocation *> DL = Loc.get()->cloneWithBaseDiscriminator(BD);
   if (DL)
     return DebugLoc::getFromMDNode(*DL);
   return std::nullopt;
@@ -319,17 +319,17 @@ DebugLoc::cloneWithBaseDiscriminator(unsigned BD) const {
 /// Returns the duplication factor stored in the discriminator, or 1 if no
 /// duplication factor (or 0) is encoded.
 unsigned DebugLoc::getDuplicationFactor() const {
-  return Loc->getDuplicationFactor();
+  return Loc.get()->getDuplicationFactor();
 }
 
 /// Returns the copy identifier stored in the discriminator.
 unsigned DebugLoc::getCopyIdentifier() const {
-  return Loc->getCopyIdentifier();
+  return Loc.get()->getCopyIdentifier();
 }
 
 /// Returns the base discriminator stored in the discriminator.
 unsigned DebugLoc::getBaseDiscriminator() const {
-  return Loc->getBaseDiscriminator();
+  return Loc.get()->getBaseDiscriminator();
 }
 
 /// Returns a new DebugLoc with duplication factor \p DF * current
@@ -339,18 +339,18 @@ unsigned DebugLoc::getBaseDiscriminator() const {
 std::optional<DebugLoc>
 DebugLoc::cloneByMultiplyingDuplicationFactor(unsigned DF) const {
   std::optional<const DILocation *> DL =
-      Loc->cloneByMultiplyingDuplicationFactor(DF);
+      Loc.get()->cloneByMultiplyingDuplicationFactor(DF);
   if (DL)
     return DebugLoc::getFromMDNode(*DL);
   return std::nullopt;
 }
 
-Metadata *DebugLoc::getRawScope() const { return Loc->getRawScope(); }
-Metadata *DebugLoc::getRawInlinedAt() const { return Loc->getRawInlinedAt(); }
+Metadata *DebugLoc::getRawScope() const { return Loc.get()->getRawScope(); }
+Metadata *DebugLoc::getRawInlinedAt() const { return Loc.get()->getRawInlinedAt(); }
 
-DILayerLocList *DebugLoc::getIRLayers() const { return Loc->getIRLayers(); }
-unsigned DebugLoc::getNumLayers() const { return Loc->getNumLayers(); }
-DILayerLoc *DebugLoc::getLayer(unsigned I) const { return Loc->getLayer(I); }
+DILayerLocList *DebugLoc::getIRLayers() const { return Loc.get()->getIRLayers(); }
+unsigned DebugLoc::getNumLayers() const { return Loc.get()->getNumLayers(); }
+DILayerLoc *DebugLoc::getLayer(unsigned I) const { return Loc.get()->getLayer(I); }
 
 bool DebugLoc::isPseudoProbeDiscriminator(unsigned Discriminator) {
   return DILocation::isPseudoProbeDiscriminator(Discriminator);

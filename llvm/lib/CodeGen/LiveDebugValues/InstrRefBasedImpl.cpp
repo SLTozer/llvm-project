@@ -975,7 +975,7 @@ public:
                                 const DbgValueProperties &Properties) {
     DebugLoc DL = DebugLoc::get(Var.getVariable()->getContext(), 0, 0,
                                 Var.getVariable()->getScope(),
-                                const_cast<DILocation *>(Var.getInlinedAt()));
+                                Var.getInlinedAt());
     auto MIB = BuildMI(MF, DL, TII->get(TargetOpcode::DBG_VALUE));
     MIB.add(MO);
     if (Properties.Indirect)
