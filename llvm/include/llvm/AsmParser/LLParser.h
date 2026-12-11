@@ -26,6 +26,7 @@
 #include "llvm/Support/ModRef.h"
 #include <map>
 #include <optional>
+#include <variant>
 
 namespace llvm {
   class Module;

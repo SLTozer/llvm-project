@@ -17,7 +17,7 @@
 using namespace llvm;
 
 bool MachineModuleSlotTracker::shouldPrintDebugLocationInline(
-    DebugLoc DL) const {
+    const DILocation *DL) const {
   return InlineDebugLocations.contains(DL);
 }
 bool MachineModuleSlotTracker::shouldPrintFLDebugLocationInline(

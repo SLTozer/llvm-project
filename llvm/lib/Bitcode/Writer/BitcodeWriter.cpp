@@ -4099,7 +4099,7 @@ void ModuleBitcodeWriter::writeFunction(
           Vals.push_back(DL->getColumn());
           Vals.push_back(VE.getMetadataOrNullID(DL->getScope()));
           Vals.push_back(
-              VE.getMetadataOrNullID(DL.getInlinedAt().getAsMDNode()));
+              VE.getMetadataOrNullID(DL->getInlinedAt()));
           Vals.push_back(DL->isImplicitCode());
           Vals.push_back(DL->getAtomGroup());
           Vals.push_back(DL->getAtomRank());

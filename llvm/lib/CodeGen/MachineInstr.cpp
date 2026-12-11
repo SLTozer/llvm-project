@@ -2120,11 +2120,12 @@ void MachineInstr::print(raw_ostream &OS, ModuleSlotTracker &MST,
       if (!FirstOp)
         OS << ',';
       OS << " debug-location ";
+      // FIXME: do this logic inside of printAsOperand?
       if (MST.needsDLConversion()) {
         FLDebugLoc FLDL = MST.getDLConversionMap().getDebugLoc(this);
         FLDL.printAsOperand(OS);
       } else {
-        DL.getAsTypedMDNode()->printAsOperand(OS, MST);
+        DL.printAsOperand(OS, MST);
       }
     }
   }

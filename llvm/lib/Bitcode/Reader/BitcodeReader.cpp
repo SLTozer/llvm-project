@@ -7080,16 +7080,16 @@ Error BitcodeReader::parseFunctionBody(Function *F) {
       switch (BitCode) {
       case bitc::FUNC_CODE_DEBUG_RECORD_VALUE:
       case bitc::FUNC_CODE_DEBUG_RECORD_VALUE_SIMPLE:
-        DVR = new DbgVariableRecord(RawLocation, Var, Expr, DebugLoc::getAsMDNode(DIL),
+        DVR = new DbgVariableRecord(RawLocation, Var, Expr, DebugLoc::getFromMDNode(DIL),
                                     DbgVariableRecord::LocationType::Value);
         break;
       case bitc::FUNC_CODE_DEBUG_RECORD_DECLARE:
-        DVR = new DbgVariableRecord(RawLocation, Var, Expr, DebugLoc::getAsMDNode(DIL),
+        DVR = new DbgVariableRecord(RawLocation, Var, Expr, DebugLoc::getFromMDNode(DIL),
                                     DbgVariableRecord::LocationType::Declare);
         break;
       case bitc::FUNC_CODE_DEBUG_RECORD_DECLARE_VALUE:
         DVR = new DbgVariableRecord(
-            RawLocation, Var, Expr, DebugLoc::getAsMDNode(DIL),
+            RawLocation, Var, Expr, DebugLoc::getFromMDNode(DIL),
             DbgVariableRecord::LocationType::DeclareValue);
         break;
       case bitc::FUNC_CODE_DEBUG_RECORD_ASSIGN: {
@@ -7098,7 +7098,7 @@ Error BitcodeReader::parseFunctionBody(Function *F) {
             cast<DIExpression>(getFnMetadataByID(Record[Slot++]));
         Metadata *Addr = getFnMetadataByID(Record[Slot++]);
         DVR = new DbgVariableRecord(RawLocation, Var, Expr, ID, Addr, AddrExpr,
-                                    DebugLoc::getAsMDNode(DIL));
+                                    DebugLoc::getFromMDNode(DIL));
         break;
       }
       default:
