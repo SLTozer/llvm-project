@@ -514,3 +514,13 @@ MDFunctionLocalContext *
 DebugLocReadConversionMap::getFnContext(Function *Fn) const {
   return Storage->getFnContext(Fn);
 }
+
+DebugLocConversionInfo::NativeLocTy DebugLocReadConversionMap::getExtraDebugLoc(
+    Function *Fn, DLInfo::ForeignLocTy Loc) {
+  // This
+  DLInfo::NativeLocTy ConvLoc;
+  bool Failed = Storage->convert(Fn, Loc, ConvLoc);
+  assert(!Failed && "Failed to convert debug locations for write");
+  (void)Failed;
+  return ConvLoc;
+}

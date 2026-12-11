@@ -27,6 +27,7 @@
 #include "llvm/CodeGen/TargetFrameLowering.h"
 #include "llvm/IR/BasicBlock.h"
 #include "llvm/IR/DebugInfoMetadata.h"
+#include "llvm/IR/DebugLoc.h"
 #include "llvm/IR/DiagnosticInfo.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/LLVMContext.h"
@@ -39,6 +40,7 @@
 #include "llvm/Support/YAMLTraits.h"
 #include "llvm/Target/TargetMachine.h"
 #include <memory>
+#include <optional>
 
 using namespace llvm;
 
@@ -144,7 +146,7 @@ public:
   struct VarExprLoc {
     DILocalVariable *DIVar = nullptr;
     DIExpression *DIExpr = nullptr;
-    DILocation *DILoc = nullptr;
+    DebugLoc DILoc = {};
   };
 
   std::optional<VarExprLoc> parseVarExprLoc(PerFunctionMIParsingState &PFS,
@@ -173,6 +175,9 @@ public:
 private:
   bool parseMDNode(PerFunctionMIParsingState &PFS, MDNode *&Node,
                    const yaml::StringValue &Source);
+
+  bool parseDebugLoc(PerFunctionMIParsingState &PFS, MDNode *&DIL,
+                     FLDebugLoc &FLDL, bool &IsFLDL, const yaml::StringValue &Source);
 
   bool parseMBBReference(PerFunctionMIParsingState &PFS,
                          MachineBasicBlock *&MBB,
@@ -1141,18 +1146,28 @@ std::optional<MIRParserImpl::VarExprLoc> MIRParserImpl::parseVarExprLoc(
     const yaml::StringValue &ExprStr, const yaml::StringValue &LocStr) {
   MDNode *Var = nullptr;
   MDNode *Expr = nullptr;
-  MDNode *Loc = nullptr;
+  MDNode *DIL = nullptr;
+  FLDebugLoc FLDL;
+  bool IsFLDL;
   if (parseMDNode(PFS, Var, VarStr) || parseMDNode(PFS, Expr, ExprStr) ||
-      parseMDNode(PFS, Loc, LocStr))
+      parseDebugLoc(PFS, DIL, FLDL, IsFLDL, LocStr))
     return std::nullopt;
   DILocalVariable *DIVar = nullptr;
   DIExpression *DIExpr = nullptr;
-  DILocation *DILoc = nullptr;
+  DebugLoc DL;
   if (typecheckMDNode(DIVar, Var, VarStr, "DILocalVariable", *this) ||
-      typecheckMDNode(DIExpr, Expr, ExprStr, "DIExpression", *this) ||
-      typecheckMDNode(DILoc, Loc, LocStr, "DILocation", *this))
+      typecheckMDNode(DIExpr, Expr, ExprStr, "DIExpression", *this))
     return std::nullopt;
-  return VarExprLoc{DIVar, DIExpr, DebugLoc::getFromMDNode(DILoc)};
+  if (IsFLDL) {
+    DL = DebugLoc::getFromMDNode(
+      PFS.getDLConversionMap().getExtraDebugLoc(&PFS.MF.getFunction(), FLDL));
+  } else {
+    DILocation *DILocation = nullptr;
+    if (typecheckMDNode(DILocation, DIL, LocStr, "DILocation", *this))
+      return std::nullopt;
+    DL = DebugLoc::getFromMDNode(DILocation);
+  }
+  return VarExprLoc{DIVar, DIExpr, DL};
 }
 
 template <typename T>
@@ -1176,6 +1191,17 @@ bool MIRParserImpl::parseMDNode(PerFunctionMIParsingState &PFS,
     return false;
   SMDiagnostic Error;
   if (llvm::parseMDNode(PFS, Node, Source.Value, Error))
+    return error(Error, Source.SourceRange);
+  return false;
+}
+
+bool MIRParserImpl::parseDebugLoc(
+    PerFunctionMIParsingState &PFS, MDNode *&DIL, FLDebugLoc &FLDL,
+    bool &IsFLDL, const yaml::StringValue &Source) {
+  if (Source.Value.empty())
+    return false;
+  SMDiagnostic Error;
+  if (llvm::parseDebugLoc(PFS, DIL, FLDL, IsFLDL, Source.Value, Error))
     return error(Error, Source.SourceRange);
   return false;
 }

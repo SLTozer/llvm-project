@@ -440,6 +440,7 @@ public:
   DebugLoc(std::nullptr_t) : Loc() {}
   /// Construct from an \a DILocation.
   DebugLoc(const DILocation *L) : Loc(const_cast<DILocation *>(L)) {}
+  DebugLoc(DebugLocContext Ctx, DebugLocStorage Loc) : Loc(Loc) {}
 
 #if LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE
   DebugLoc(DebugLocKind Kind) : Loc(Kind) {}

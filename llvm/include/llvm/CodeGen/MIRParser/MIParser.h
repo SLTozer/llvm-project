@@ -18,6 +18,7 @@
 #include "llvm/CodeGen/MachineFunction.h"
 #include "llvm/CodeGen/MachineMemOperand.h"
 #include "llvm/CodeGen/Register.h"
+#include "llvm/IR/DebugLoc.h"
 #include "llvm/IR/DebugLocConversion.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/TrackingMDRef.h"
@@ -262,6 +263,8 @@ LLVM_ABI bool parsePrefetchTarget(PerFunctionMIParsingState &PFS,
                                   CallsiteID &Target, StringRef Src,
                                   SMDiagnostic &Error);
 LLVM_ABI bool parseMDNode(PerFunctionMIParsingState &PFS, MDNode *&Node,
+                          StringRef Src, SMDiagnostic &Error);
+LLVM_ABI bool parseDebugLoc(PerFunctionMIParsingState &PFS, MDNode *&DIL, FLDebugLoc &FLDL, bool &IsFLDL,
                           StringRef Src, SMDiagnostic &Error);
 
 } // end namespace llvm

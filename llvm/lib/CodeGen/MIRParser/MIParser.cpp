@@ -437,6 +437,7 @@ public:
   bool parseStandaloneRegister(Register &Reg);
   bool parseStandaloneStackObject(int &FI);
   bool parseStandaloneMDNode(MDNode *&Node);
+  bool parseDebugLoc(MDNode *&Node, FLDebugLoc &FLDL, bool &IsFLDL);
 
   bool
   parseBasicBlockDefinition(DenseMap<unsigned, MachineBasicBlock *> &MBBSlots);
@@ -1369,6 +1370,28 @@ bool MIParser::parseStandaloneMDNode(MDNode *&Node) {
       return true;
   } else if (Token.is(MIToken::md_dilocation)) {
     if (parseDILocation(Node))
+      return true;
+  } else {
+    return error("expected a metadata node");
+  }
+  if (Token.isNot(MIToken::Eof))
+    return error("expected end of string after the metadata node");
+  return false;
+}
+
+bool MIParser::parseDebugLoc(MDNode *&Node, FLDebugLoc &FLDL, bool &IsFLDL) {
+  lex();
+  if (Token.is(MIToken::exclaim)) {
+    IsFLDL = false;
+    if (parseMDNode(Node))
+      return true;
+  } else if (Token.is(MIToken::md_dilocation)) {
+    IsFLDL = false;
+    if (parseDILocation(Node))
+      return true;
+  } else if (Token.is(MIToken::flmd_dbgloc)) {
+    IsFLDL = true;
+    if (parseFLDebugLoc(FLDL))
       return true;
   } else {
     return error("expected a metadata node");
@@ -4156,6 +4179,10 @@ bool llvm::parsePrefetchTarget(PerFunctionMIParsingState &PFS,
 bool llvm::parseMDNode(PerFunctionMIParsingState &PFS, MDNode *&Node,
                        StringRef Src, SMDiagnostic &Error) {
   return MIParser(PFS, Error, Src).parseStandaloneMDNode(Node);
+}
+bool llvm::parseDebugLoc(PerFunctionMIParsingState &PFS, MDNode *&DIL, FLDebugLoc &FLDL, bool &IsFLDL,
+                          StringRef Src, SMDiagnostic &Error) {
+  return MIParser(PFS, Error, Src).parseDebugLoc(DIL, FLDL, IsFLDL);
 }
 
 bool MIRFormatter::parseIRValue(StringRef Src, MachineFunction &MF,

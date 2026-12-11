@@ -194,6 +194,10 @@ public:
   /// Returns `true` if we failed to convert for any reason.
   bool resolveReferences();
   MDFunctionLocalContext *getFnContext(Function *Fn) const;
+  // Used for obtaining locations after the initial conversion pass; does not
+  // modify any existing attachments.
+  DLInfo::NativeLocTy getExtraDebugLoc(Function *Fn,
+                                       DLInfo::ForeignLocTy Loc);
 };
 } // namespace llvm
 
