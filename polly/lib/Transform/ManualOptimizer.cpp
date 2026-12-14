@@ -63,9 +63,9 @@ static DebugLoc findFirstDebugLoc(MDNode *MD) {
   if (MD) {
     for (const MDOperand &X : drop_begin(MD->operands(), 1)) {
       Metadata *A = X.get();
-      if (!isa<DILocation>(A))
+      if (!isa<DebugLoc::MDNodeType>(A))
         continue;
-      return cast<DILocation>(A);
+      return DebugLoc::getFromMDNode(cast<DebugLoc::MDNodeType>(A));
     }
   }
 
