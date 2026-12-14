@@ -188,7 +188,7 @@ TEST_F(LLVMRemarkImportTest, ImportsLiveRemarkWithDebugLocation) {
   llvm::BasicBlock *bb = llvm::BasicBlock::Create(llvmContext, "entry", fn);
   llvm::IRBuilder<> builder(bb);
   llvm::Instruction *inst = builder.CreateRetVoid();
-  inst->setDebugLoc(llvm::DILocation::get(llvmContext, 7, 3, sp));
+  inst->setDebugLoc(llvm::DebugLoc::get(llvmContext, 7, 3, sp));
   dib.finalize();
 
   llvmContext.diagnose(

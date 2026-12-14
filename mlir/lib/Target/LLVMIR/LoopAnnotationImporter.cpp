@@ -10,6 +10,7 @@
 #include "llvm/ADT/ScopeExit.h"
 #include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/IR/Constants.h"
+#include "llvm/IR/DebugLoc.h"
 
 using namespace mlir;
 using namespace mlir::LLVM;
@@ -71,7 +72,7 @@ private:
   FusedLoc convertStartLoc();
   FailureOr<FusedLoc> convertEndLoc();
 
-  llvm::SmallVector<llvm::DILocation *, 2> locations;
+  llvm::SmallVector<llvm::DebugLoc, 2> locations;
   llvm::StringMap<const llvm::MDNode *> propertyMap;
   const llvm::MDNode *node;
   Location loc;
@@ -84,8 +85,8 @@ private:
 
 LogicalResult LoopMetadataConversion::initConversionState() {
   for (const llvm::MDOperand &operand : llvm::drop_begin(node->operands())) {
-    if (auto *diLoc = dyn_cast<llvm::DILocation>(operand)) {
-      locations.push_back(diLoc);
+    if (auto *diLoc = dyn_cast<llvm::DebugLoc::MDNodeType>(operand)) {
+      locations.push_back(llvm::DebugLoc::getFromMDNode(diLoc));
       continue;
     }
 
@@ -434,7 +435,7 @@ FailureOr<FusedLoc> LoopMetadataConversion::convertEndLoc() {
     return FusedLoc();
   if (locations.size() > 2)
     return emitError(loc)
-           << "expected loop metadata to have at most two DILocations";
+           << "expected loop metadata to have at most two DebugLocs";
   return dyn_cast<FusedLoc>(
       loopAnnotationImporter.moduleImport.translateLoc(locations[1]));
 }
