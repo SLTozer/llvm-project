@@ -10355,7 +10355,7 @@ convertOmpTarget(Operation &opInst, llvm::IRBuilderBase &builder,
            "Both parent and outlined functions must exist at this point");
 
     if (outlinedFnLoc && llvmParentFn->getSubprogram())
-      llvmOutlinedFn->setSubprogram(outlinedFnLoc->getScope()->getSubprogram());
+      llvmOutlinedFn->setSubprogram(outlinedFnLoc.getScope()->getSubprogram());
 
     if (auto attr = llvmParentFn->getFnAttribute("target-cpu");
         attr.isStringAttribute())

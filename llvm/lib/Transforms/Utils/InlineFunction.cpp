@@ -1971,7 +1971,7 @@ static void fixupLineNumbers(Function *Fn, Function::iterator FI,
       Ctx, InlinedAtNode.getLine(), InlinedAtNode.getColumn(),
       InlinedAtNode.getScope(), InlinedAtNode.getInlinedAt(),
       /*ImplicitCode=*/false, /*AtomGroup=*/0, /*AtomRank=*/0,
-      InlinedAtNode->getRawIRLayers());
+      InlinedAtNode.getRawIRLayers());
 
   // Cache the inlined-at nodes as they're built so they are reused, without
   // this every instruction's inlined-at chain would become distinct from each

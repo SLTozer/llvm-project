@@ -519,12 +519,12 @@ Location DebugImporter::translateLoc(llvm::DebugLoc loc) {
     return UnknownLoc::get(context);
 
   // Get the file location of the instruction.
-  Location result = FileLineColLoc::get(context, loc->getFilename(),
-                                        loc->getLine(), loc->getColumn());
+  Location result = FileLineColLoc::get(context, loc.getFilename(),
+                                        loc.getLine(), loc.getColumn());
 
   // Add scope information.
-  assert(loc->getScope() && "expected non-null scope");
-  result = FusedLocWith<DIScopeAttr>::get({result}, translate(loc->getScope()),
+  assert(loc.getScope() && "expected non-null scope");
+  result = FusedLocWith<DIScopeAttr>::get({result}, translate(loc.getScope()),
                                           context);
 
   // Add call site information, if available.

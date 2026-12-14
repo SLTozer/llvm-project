@@ -309,7 +309,7 @@ template <> struct DenseMapInfo<FLDebugLoc> {
 };
 
 /// Empty placeholder class; will store a real value with FLDebugLocs enabled.
-class DebugLocContext {
+struct DebugLocContext {
   DebugLocContext(const Instruction *I);
   DebugLocContext(const Function *) {}
   DebugLocContext(DebugLoc);
@@ -322,6 +322,7 @@ class DebugLocContext {
 class DebugLocStorage : public DbgLocCoverageTracking {
 public:
   using LocType = DILocation *;
+  using ConstLocType = const DILocation *;
 private:
   LocType Loc;
 public:
@@ -331,6 +332,7 @@ public:
 
   DebugLocStorage() : DbgLocCoverageTracking(false), Loc() {}
   DebugLocStorage(LocType Loc) : DbgLocCoverageTracking((bool)Loc), Loc(Loc) {}
+  DebugLocStorage(ConstLocType Loc) : DbgLocCoverageTracking((bool)Loc), Loc(const_cast<LocType>(Loc)) {}
 
   /// Returns the underlying stored source location reference; this should only
   /// be called in contexts where LocType is known, i.e. in code conditionally
@@ -429,17 +431,18 @@ public:
 class DebugLoc {
   DebugLocStorage Loc = {};
 
+  /// Construct from an \a DILocation.
+  DebugLoc(const DILocation *L) : Loc(const_cast<DILocation *>(L)) {}
 public:
   friend struct DenseMapInfo<DebugLoc>;
   friend struct DenseMapInfo<const DebugLoc>;
+  friend struct DebugLocConversionInfo;
   friend hash_code hash_value(const DebugLoc &Val);
 
   using MDNodeType = DILocation;
 
   DebugLoc() : Loc() {}
   DebugLoc(std::nullptr_t) : Loc() {}
-  /// Construct from an \a DILocation.
-  DebugLoc(const DILocation *L) : Loc(const_cast<DILocation *>(L)) {}
   DebugLoc(DebugLocContext Ctx, DebugLocStorage Loc) : Loc(Loc) {}
 
 #if LLVM_ENABLE_DEBUGLOC_TRACKING_COVERAGE
@@ -555,9 +558,6 @@ public:
   /// \pre !*this or \c isa<DILocation>(getAsMDNode()).
   /// @{
   DebugLocStorage get() const { return Loc; }
-  operator DILocation *() const { return Loc.get(); }
-  DILocation *operator->() const { return Loc.get(); }
-  DILocation &operator*() const { return *Loc.get(); }
   /// @}
 
   /// Check for null.

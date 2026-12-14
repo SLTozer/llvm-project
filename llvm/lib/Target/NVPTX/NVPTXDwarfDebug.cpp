@@ -213,7 +213,7 @@ void NVPTXDwarfDebug::recordIntermediateLoc(const DebugLoc &DL,
   // this PC -- the instruction actually being executed -- and for layer-less
   // inlined code it is the nearest enclosing frame (continuous coverage).
   DebugLoc Loc = DL;
-  while (Loc && !Loc->getRawIRLayers())
+  while (Loc && !Loc.getRawIRLayers())
     Loc = Loc.getInlinedAt();
   if (!Loc) {
     // Nothing is current any more, so the next layered instruction re-emits

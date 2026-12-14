@@ -74,7 +74,7 @@ DILocalScope *DebugLoc::getScope() const {
 
 DebugLoc DebugLoc::getInlinedAt() const {
   assert(Loc && "Expected valid DebugLoc");
-  return Loc.get()->getInlinedAt();
+  return DebugLoc(*this, Loc.get()->getInlinedAt());
 }
 
 MDNode *DebugLoc::getRawIRLayers() const {
@@ -294,7 +294,7 @@ std::optional<StringRef> DebugLoc::getSource() const {
 }
 
 DebugLoc DebugLoc::getInlinedAtLocation() const {
-  return Loc.get()->getInlinedAtLocation();
+  return DebugLoc(*this, Loc.get()->getInlinedAtLocation());
 }
 
 unsigned DebugLoc::getDiscriminator() const { return Loc.get()->getDiscriminator(); }

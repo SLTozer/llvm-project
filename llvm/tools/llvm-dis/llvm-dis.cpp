@@ -91,9 +91,9 @@ static cl::opt<bool> PrintThinLTOIndexOnly(
     cl::desc("Only read thinlto index and print the index as LLVM assembly."),
     cl::init(false), cl::Hidden, cl::cat(DisCategory));
 
-static void printDebugLoc(const DebugLoc &DL, formatted_raw_ostream &OS) {
+static void printDebugLoc(DebugLoc DL, formatted_raw_ostream &OS) {
   OS << DL.getLine() << ":" << DL.getCol();
-  if (DILocation *IDL = DL.getInlinedAt()) {
+  if (DebugLoc IDL = DL.getInlinedAt()) {
     OS << "@";
     printDebugLoc(IDL, OS);
   }

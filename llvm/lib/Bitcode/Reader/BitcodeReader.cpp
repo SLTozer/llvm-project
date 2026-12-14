@@ -5344,7 +5344,7 @@ Error BitcodeReader::parseFunctionBody(Function *F) {
       if (*ReadingFLDL)
         MDLoader->getDLConversionMap().addAttachment(F, I, LastLoc.FLDL);
       else
-        I->setDebugLoc(LastLoc.DIL);
+        I->setDebugLoc(DebugLoc(F, LastLoc.DIL));
       I = nullptr;
       continue;
 
@@ -5381,7 +5381,7 @@ Error BitcodeReader::parseFunctionBody(Function *F) {
       LastLoc.DIL =
           DILocation::get(Scope->getContext(), Line, Col, Scope, IA,
                           isImplicitCode, AtomGroup, AtomRank, IRLayers);
-      I->setDebugLoc(LastLoc.DIL);
+      I->setDebugLoc(DebugLoc(F, LastLoc.DIL));
       I = nullptr;
       continue;
     }

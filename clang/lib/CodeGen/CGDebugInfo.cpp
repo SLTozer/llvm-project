@@ -163,20 +163,20 @@ CGDebugInfo::~CGDebugInfo() {
 
 void CGDebugInfo::addInstSourceAtomMetadata(llvm::Instruction *I,
                                             uint64_t Group, uint8_t Rank) {
-  if (!I->getDebugLoc() || Group == 0 || !I->getDebugLoc()->getLine())
+  if (!I->getDebugLoc() || Group == 0 || !I->getDebugLoc().getLine())
     return;
 
   // Saturate the 3-bit rank.
   Rank = std::min<uint8_t>(Rank, 7);
 
-  const llvm::DebugLoc &DL = I->getDebugLoc();
+  llvm::DebugLoc DL = I->getDebugLoc();
 
   // Each instruction can only be attributed to one source atom (a limitation of
   // the implementation). If this instruction is already part of a source atom,
   // pick the group in which it has highest precedence (lowest rank).
-  if (DL->getAtomGroup() && DL->getAtomRank() && DL->getAtomRank() < Rank) {
-    Group = DL->getAtomGroup();
-    Rank = DL->getAtomRank();
+  if (DL.getAtomGroup() && DL.getAtomRank() && DL.getAtomRank() < Rank) {
+    Group = DL.getAtomGroup();
+    Rank = DL.getAtomRank();
   }
 
   // Update the function-local watermark so we don't reuse this number for
@@ -313,7 +313,7 @@ ApplyDebugLocation::ApplyDebugLocation(CodeGenFunction &CGF, llvm::DebugLoc Loc)
   if (Loc) {
     // Key Instructions: drop the atom group and rank to avoid accidentally
     // propagating it around.
-    if (Loc->getAtomGroup())
+    if (Loc.getAtomGroup())
       Loc = llvm::DebugLoc::get(Loc.getContext(), Loc.getLine(),
                                   Loc.getColumn(), Loc.getScope(),
                                   Loc.getInlinedAt(), Loc.isImplicitCode());
@@ -4331,7 +4331,7 @@ llvm::DebugLoc CGDebugInfo::CreateTrapFailureMessageFor(
   FuncName += FailureMsg;
 
   return CreateSyntheticInlineAt(TrapLocation, FuncName,
-                                 TrapLocation->getFile());
+                                 TrapLocation.getFile());
 }
 
 static QualType UnwrapTypeForDebugInfo(QualType T, const ASTContext &C) {

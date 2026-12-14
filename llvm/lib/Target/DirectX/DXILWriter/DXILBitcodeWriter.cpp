@@ -207,7 +207,7 @@ private:
                             SmallVectorImpl<uint64_t> &Record);
   void writeMDTuple(const MDTuple *N, SmallVectorImpl<uint64_t> &Record,
                     unsigned Abbrev);
-  void writeDILocation(DebugLoc N, SmallVectorImpl<uint64_t> &Record,
+  void writeDILocation(const DILocation *N, SmallVectorImpl<uint64_t> &Record,
                        unsigned &Abbrev);
   void writeGenericDINode(const GenericDINode *N,
                           SmallVectorImpl<uint64_t> &Record, unsigned &Abbrev) {
@@ -1375,16 +1375,16 @@ void DXILBitcodeWriter::writeMDTuple(const MDTuple *N,
   Record.clear();
 }
 
-void DXILBitcodeWriter::writeDILocation(DebugLoc N,
+void DXILBitcodeWriter::writeDILocation(const DILocation *N,
                                         SmallVectorImpl<uint64_t> &Record,
                                         unsigned &Abbrev) {
   if (!Abbrev)
     Abbrev = createDILocationAbbrev();
   Record.push_back(N->isDistinct());
-  Record.push_back(N.getLine());
-  Record.push_back(N.getColumn());
-  Record.push_back(VE.getMetadataID(N.getScope()));
-  Record.push_back(VE.getMetadataOrNullID(N.getInlinedAt()));
+  Record.push_back(N->getLine());
+  Record.push_back(N->getColumn());
+  Record.push_back(VE.getMetadataID(N->getScope()));
+  Record.push_back(VE.getMetadataOrNullID(N->getInlinedAt()));
 
   Stream.EmitRecord(bitc::METADATA_LOCATION, Record, Abbrev);
   Record.clear();

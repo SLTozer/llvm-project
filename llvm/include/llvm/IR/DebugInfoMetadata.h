@@ -5277,11 +5277,11 @@ public:
 
   DebugVariable(const DILocalVariable *Var,
                 std::optional<FragmentInfo> FragmentInfo,
-                const DILocation *InlinedAt)
+                DebugLoc InlinedAt)
       : Variable(Var), Fragment(FragmentInfo), InlinedAt(InlinedAt) {}
 
   DebugVariable(const DILocalVariable *Var, const DIExpression *DIExpr,
-                const DILocation *InlinedAt)
+                DebugLoc InlinedAt)
       : Variable(Var),
         Fragment(DIExpr ? DIExpr->getFragmentInfo() : std::nullopt),
         InlinedAt(InlinedAt) {}
